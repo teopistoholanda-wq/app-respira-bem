@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Respira Bem 2.0</title>
+  <style>
+    /* Paleta calma e acessível */
+    :root {
+      --bg: #F7F9F8;
+      --card: #FFFFFF;
+      --primary: #4A7C6F;
+      --primary-soft: #E6F0ED;
+      --secondary: #5E7A8C;
+      --text: #1F2A28;
+      --muted: #5C6B67;
+      --border: #DCE4E1;
+      --crisis-bg: #161E1D;
+      --crisis-card: #222D2B;
+      --crisis-text: #F2F5F4;
+      --danger: #C94A4A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Modo escuro suave exclusivo para a aba Acolhimento */
+    body.modo-acolhimento {
+      background: var(--crisis-bg);
+      color: var(--crisis-text);
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 18px;
+    }
+
+    h1 { font-size: 1.55rem; font-weight: 700; margin-bottom: 6px; line-height: 1.25; }
+    h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 10px; }
+    p.sub { color: var(--muted); font-size: 0.98rem; margin-bottom: 18px; line-height: 1.45; }
+    body.modo-acolhimento p.sub { color: #B8C4C1; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    body.modo-acolhimento .card {
+      background: var(--crisis-card);
+      border-color: #344441;
+    }
+
+    /* Botões amplos e fáceis de tocar */
+    .btn {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      transition: transform 0.08s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); border: 1px solid #C8DDD6; margin-bottom: 14px; }
+    .btn-outline { background: transparent; color: var(--secondary); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #FFF; margin-top: 10px; }
+
+    /* Seletor de estado respiratório */
+    .level-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .level-btn {
+      background: #FFF;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .level-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Chips opcionais */
+    .details-toggle {
+      background: none;
+      border: none;
+      color: var(--secondary);
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+    .chips { display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chips.open { display: flex; }
+    .chip {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #FFF;
+      color: var(--text);
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .chip.selected {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    /* Feedback gentil */
+    .toast {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.95rem;
+      text-align: center;
+      display: none;
+    }
+
+    /* Mapa mensal em bolinhas */
+    .dots-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .dot {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #E8ECEA; /* Dia sem registro: discreto, nunca zero */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      color: #7A8783;
+    }
+    .dot.leve { background: #6BA394; color: #FFF; }
+    .dot.desconfortavel { background: #8FA8B8; color: #FFF; }
+    .dot.pesada { background: #D49A6A; color: #FFF; }
+    .dot.crise { background: #C96A6A; color: #FFF; }
+
+    /* Campos do Modo Acolhimento */
+    textarea, input[type="tel"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #3C4D4A;
+      background: #1B2422;
+      color: #F2F5F4;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
+
+    .disclaimer {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 14px;
+      line-height: 1.4;
+    }
+    body.modo-acolhimento .disclaimer { color: #9FB0AC; }
+
+    /* Barra inferior fixa */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 8px 14px;
+    }
+    body.modo-acolhimento .bottom-nav {
+      background: #1D2624;
+      border-top-color: #344441;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    body.modo-acolhimento .nav-btn { color: #A6B6B2; }
+    body.modo-acolhimento .nav-btn.active {
+      color: #FFF;
+      background: #2F403D;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- TELA 1: INÍCIO / REGISTRO EM CAMADAS -->
+    <section id="screen-inicio" class="screen active">
+      <h1>Como está sua respiração agora?</h1>
+      <p class="sub">Um toque rápido já basta. Sem pressa e sem cobrança.</p>
+
+      <button class="btn btn-soft" onclick="repeatYesterday()">Igual a ontem</button>
+
+      <div class="level-grid">
+        <button class="level-btn" data-level="leve" onclick="selectLevel(this)">Leve</button>
+        <button class="level-btn" data-level="desconfortavel" onclick="selectLevel(this)">Desconfortável</button>
+        <button class="level-btn" data-level="pesada" onclick="selectLevel(this)">Pesada</button>
+        <button class="level-btn" data-level="crise" onclick="selectLevel(this)">Em crise</button>
+      </div>
+
+      <button class="details-toggle" onclick="toggleDetails()">+ Quer anotar mais detalhes?</button>
+      <div id="chips-container" class="chips">
+        <button class="chip" onclick="toggleChip(this)">Obstrução</button>
+        <button class="chip" onclick="toggleChip(this)">Coriza</button>
+        <button class="chip" onclick="toggleChip(this)">Espirros</button>
+        <button class="chip" onclick="toggleChip(this)">Tosse</button>
+        <button class="chip" onclick="toggleChip(this)">Dor facial</button>
+        <button class="chip" onclick="toggleChip(this)">Noite ruim</button>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveEntry()">Guardar registro</button>
+      <div id="save-toast" class="toast"></div>
+    </section>
+
+    <!-- TELA 2: MEMÓRIA DO RESPIRO -->
+    <section id="screen-memoria" class="screen">
+      <h1>Memória do Respiro</h1>
+      <p class="sub">Um espelho gentil dos seus últimos dias.</p>
+
+      <div class="card">
+        <h2 id="memory-headline">Comece quando quiser</h2>
+        <p class="sub" id="memory-copy" style="margin-bottom:0;">
+          Sem problema pausar. Retome quando puder — cada dia vazio continua vazio, nunca vira zero.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Últimos 28 dias</h2>
+        <div id="dots-grid" class="dots-grid"></div>
+      </div>
+
+      <button class="btn btn-outline" onclick="openSummary()">Gerar resumo simples</button>
+      <p class="disclaimer">Dados autorrelatados. Não substitui avaliação clínica.</p>
+    </section>
+
+    <!-- TELA 3: MODO ACOLHIMENTO (CRISE) -->
+    <section id="screen-acolhimento" class="screen">
+      <h1>Um passo de cada vez.</h1>
+      <p class="sub">Você não precisa fazer tudo agora. Solte os ombros e siga no seu ritmo.</p>
+
+      <div class="card">
+        <h2>Carta do seu eu lúcido</h2>
+        <textarea id="letter-input" placeholder="Escreva uma frase de calma para ler nos dias difíceis..."></textarea>
+        <button class="btn btn-primary" onclick="saveLetter()">Salvar minha carta</button>
+      </div>
+
+      <div class="card">
+        <h2>Rede de apoio</h2>
+        <input type="tel" id="contact-input" placeholder="Telefone do contato de confiança" />
+        <button class="btn btn-outline" style="color:#E6F0ED; border-color:#445955; margin-bottom:10px;" onclick="saveContact()">Salvar contato</button>
+        <a id="call-contact-btn" class="btn btn-primary" href="tel:">Ligar para contato de confiança</a>
+        <a class="btn btn-danger" href="tel:192">Emergência (SAMU 192)</a>
+      </div>
+
+      <p class="disclaimer">Este app não substitui avaliação médica.</p>
+    </section>
+  </div>
+
+  <!-- Navegação inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="showScreen('inicio', this)">Início</button>
+    <button class="nav-btn" onclick="showScreen('memoria', this)">Memória</button>
+    <button class="nav-btn" onclick="showScreen('acolhimento', this)">Acolhimento</button>
+  </nav>
+
+  <script>
+    // Chaves de armazenamento local (100% no aparelho, offline)
+    const KEYS = {
+      entries: 'respira_bem_entries',
+      letter: 'respira_bem_letter',
+      contact: 'respira_bem_contact'
+    };
+
+    let selectedLevel = null;
+
+    function getEntries() {
+      return JSON.parse(localStorage.getItem(KEYS.entries) || '[]');
+    }
+
+    function saveEntries(list) {
+      localStorage.setItem(KEYS.entries, JSON.stringify(list));
+    }
+
+    function showScreen(name, btn) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // Ativa o fundo escuro confortável no Modo Acolhimento
+      document.body.classList.toggle('modo-acolhimento', name === 'acolhimento');
+
+      if (name === 'memoria') renderMemory();
+    }
+
+    function selectLevel(btn) {
+      document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedLevel = btn.dataset.level;
+    }
+
+    function toggleDetails() {
+      document.getElementById('chips-container').classList.toggle('open');
+    }
+
+    function toggleChip(btn) {
+      btn.classList.toggle('selected');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('save-toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    function saveEntry() {
+      if (!selectedLevel) {
+        showToast('Escolha como está sua respiração antes de guardar.');
+        return;
+      }
+      const details = Array.from(document.querySelectorAll('.chip.selected')).map(c => c.textContent);
+      const today = new Date().toISOString().slice(0, 10);
+      const entries = getEntries().filter(e => e.date !== today);
+      entries.push({ date: today, level: selectedLevel, details });
+      saveEntries(entries);
+      showToast('Registro guardado com cuidado. Obrigado por se ouvir hoje.');
+    }
+
+    function repeatYesterday() {
+      const entries = getEntries();
+      if (!entries.length) {
+        showToast('Ainda não há registro anterior. Escolha uma opção abaixo.');
+        return;
+      }
+      const last = entries[entries.length - 1];
+      selectedLevel = last.level;
+      document.querySelectorAll('.level-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.level === selectedLevel);
+      });
+      saveEntry();
+    }
+
+    function renderMemory() {
+      const entries = getEntries();
+      const mapByDate = {};
+      entries.forEach(e => { mapByDate[e.date] = e.level; });
+
+      const leveCount = entries.filter(e => e.level === 'leve').length;
+      const headline = document.getElementById('memory-headline');
+      const copy = document.getElementById('memory-copy');
+
+      if (entries.length === 0) {
+        headline.textContent = 'Comece quando quiser';
+        copy.textContent = 'Sem problema pausar. Retome quando puder — cada dia vazio continua vazio, nunca vira zero.';
+      } else {
+        headline.textContent = `${leveCount} ${leveCount === 1 ? 'dia mais leve' : 'dias mais leves'} registrados`;
+        copy.textContent = `Você tem ${entries.length} ${entries.length === 1 ? 'registro salvo' : 'registros salvos'} neste aparelho. Sem problema pausar quando precisar.`;
+      }
+
+      const grid = document.getElementById('dots-grid');
+      grid.innerHTML = '';
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const level = mapByDate[key];
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (level ? ' ' + level : '');
+        dot.textContent = d.getDate();
+        grid.appendChild(dot);
+      }
+    }
+
+    function openSummary() {
+      const entries = getEntries();
+      const lines = entries.slice(-30).map(e =>
+        `• ${e.date}: ${e.level}${e.details?.length ? ' (' + e.details.join(', ') + ')' : ''}`
+      ).join('\n') || 'Nenhum registro salvo ainda.';
+      alert(`Resumo simples — Respira Bem 2.0\n\n${lines}\n\nDados autorrelatados. Não substitui avaliação clínica.`);
+    }
+
+    function saveLetter() {
+      localStorage.setItem(KEYS.letter, document.getElementById('letter-input').value);
+      alert('Carta salva neste aparelho.');
+    }
+
+    function saveContact() {
+      const phone = document.getElementById('contact-input').value.trim();
+      localStorage.setItem(KEYS.contact, phone);
+      document.getElementById('call-contact-btn').href = phone ? `tel:${phone}` : 'tel:';
+      alert('Contato de confiança salvo.');
+    }
+
+    // Carrega carta e contato salvos ao abrir
+    (function init() {
+      const savedLetter = localStorage.getItem(KEYS.letter) || 'Essa sensação vai passar. Respire devagar.';
+      document.getElementById('letter-input').value = savedLetter;
+
+      const savedContact = localStorage.getItem(KEYS.contact) || '';
+      document.getElementById('contact-input').value = savedContact;
+      if (savedContact) document.getElementById('call-contact-btn').href = `tel:${savedContact}`;
+    })();
+  </script>
+</body>
+</html>
